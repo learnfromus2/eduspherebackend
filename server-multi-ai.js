@@ -11,7 +11,6 @@ const pdfParse = require('pdf-parse');
 const puppeteer = require('puppeteer');
 const { chromium } = require('playwright');
 const fs = require('fs').promises;
-const fsSync = require('fs'); // For synchronous file checks
 const app = express();
 
 // Find available port
@@ -414,6 +413,9 @@ const initializeServer = async () => {
               const timeoutId = setTimeout(() => controller.abort(), 60000); // Increased to 60 seconds for PDF processing
 
               try {
+
+
+                
                 // Get next available API key with rotation
                 const apiKey = getNextGeminiKey();
                 if (!apiKey) {
@@ -1135,14 +1137,9 @@ const initializeServer = async () => {
     next();
   });
 
-  // Serve static files from public directory (for assets, CSS, JS, etc.)
-  // Handle both local and Render deployment paths
-  const publicPath = fsSync.existsSync(path.join(__dirname, 'public')) 
-    ? path.join(__dirname, 'public')
-    : path.join(__dirname, '..', 'public');
-  
-  console.log(`📁 Serving static files from: ${publicPath}`);
-  app.use(express.static(publicPath));
+  // Note: Static files are served separately in production
+  // This server is API-only when deployed
+  console.log(`� Rurnning as API server (frontend deployed separately)`);
 
   // Initialize default data
   async function initializeDefaultData() {
@@ -4436,19 +4433,21 @@ CONVERSATION CONTEXT: Maintain continuity and build upon previous discussions to
     }
   });
 
-  // Serve the main application
+  // API health check endpoint
   app.get('/', (req, res) => {
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
-    
-    // Handle both local and Render deployment paths
-    const indexPath = fsSync.existsSync(path.join(__dirname, 'public', 'index.html'))
-      ? path.join(__dirname, 'public', 'index.html')
-      : path.join(__dirname, '..', 'public', 'index.html');
-    
-    console.log(`📄 Serving index.html from: ${indexPath}`);
-    res.sendFile(indexPath);
+    res.json({
+      status: 'ok',
+      message: 'JEE/NEET Platform API Server',
+      version: '1.0.0',
+      aiProviders: aiProviders.length,
+      endpoints: {
+        auth: '/api/auth/*',
+        questions: '/api/questions/*',
+        tests: '/api/tests/*',
+        results: '/api/results/*',
+        ai: '/api/ai/*'
+      }
+    });
   });
 
   // Start server
