@@ -11,6 +11,7 @@ const pdfParse = require('pdf-parse');
 const puppeteer = require('puppeteer');
 const { chromium } = require('playwright');
 const fs = require('fs').promises;
+const fsSync = require('fs'); // For synchronous file checks
 const app = express();
 
 // Find available port
@@ -1135,7 +1136,13 @@ const initializeServer = async () => {
   });
 
   // Serve static files from public directory (for assets, CSS, JS, etc.)
-  app.use(express.static(path.join(__dirname, 'public')));
+  // Handle both local and Render deployment paths
+  const publicPath = fsSync.existsSync(path.join(__dirname, 'public')) 
+    ? path.join(__dirname, 'public')
+    : path.join(__dirname, '..', 'public');
+  
+  console.log(`📁 Serving static files from: ${publicPath}`);
+  app.use(express.static(publicPath));
 
   // Initialize default data
   async function initializeDefaultData() {
@@ -4434,7 +4441,14 @@ CONVERSATION CONTEXT: Maintain continuity and build upon previous discussions to
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+    
+    // Handle both local and Render deployment paths
+    const indexPath = fsSync.existsSync(path.join(__dirname, 'public', 'index.html'))
+      ? path.join(__dirname, 'public', 'index.html')
+      : path.join(__dirname, '..', 'public', 'index.html');
+    
+    console.log(`📄 Serving index.html from: ${indexPath}`);
+    res.sendFile(indexPath);
   });
 
   // Start server
